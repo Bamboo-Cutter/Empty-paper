@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    # Explicit production values; do not use local defaults.
+    url: ${DATABASE_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+app:
+  cors:
+    allowed-origins: ${CORS_ORIGINS}
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

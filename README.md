@@ -1,4 +1,13 @@
-# Empty-paper
+# Empty Paper · 空纸
+
+首版面向澳洲本地二手交易，优先 iPhone。客户端采用 Vue 3、TypeScript、Pinia、Vue Router 与 Capacitor，后端采用 Java 17、Spring Boot 3 和 PostgreSQL 16。当前可在开发环境用两个账户验证从发帖到私信议价、标记售出和下架的流程。
+
+**[手机端启动与验收指南](MOBILE.md)** · [数据库 ER 图](backend/docs/ERD.md) · [iOS 工程](mobile/ios/App) · [后端接口](backend/src/main/java/com/emptypaper)
+
+下方保留原始规划供团队参考。独立桌面网站、线上支付、订单、管理后台与发布流程尚未交付，当前范围以启动指南为准。
+
+---
+
 <img width="1158" height="737" alt="image" src="https://github.com/user-attachments/assets/fdced884-da75-4d10-b367-09a982562d9f" />
 
 
@@ -192,4 +201,3 @@
 * 文件白名单（MIME/扩展名/尺寸）+ 病毒扫描（可延后）
 * 日志脱敏；支付仅走 Stripe；遵循澳洲消费者法与隐私要求
 * 争议与退款流程留接口
-
