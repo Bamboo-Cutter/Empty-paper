@@ -97,6 +97,21 @@ class MarketIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         JsonNode item = mapper.readTree(result);
         String path = "/api/items/"+item.get("id");
+        String editPath = path+"?revision=0";
+        String changes = """
+            {"title":"Oak desk","description":"Excellent","categoryId":2,"price":35.50,
+             "condition":"LIKE_NEW","suburb":"Glebe","state":"NSW","postcode":"2037"}
+            """;
+        mvc.perform(put(editPath).header("Authorization",buyer).contentType("application/json").content(changes))
+                .andExpect(status().isNotFound());
+        mvc.perform(put(editPath).header("Authorization",seller).contentType("application/json")
+                .content(changes.replace("35.50","-1"))).andExpect(status().isBadRequest());
+        mvc.perform(put(editPath).header("Authorization",seller).contentType("application/json").content(changes))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.revision").value(1))
+                .andExpect(jsonPath("$.price").value(35.5)).andExpect(jsonPath("$.title").value("Oak desk"))
+                .andExpect(jsonPath("$.photos").value(item.get("photos").asText()));
+        mvc.perform(put(editPath).header("Authorization",seller).contentType("application/json").content(changes))
+                .andExpect(status().isConflict());
         String thread = "/api/inbox/"+item.get("id")+"/"+user.path("user").get("id");
         mvc.perform(get("/api/photos/"+item.get("photos").asText())).andExpect(status().isOk());
         mvc.perform(post(thread).header("Authorization",buyer).contentType("application/json").content("{\"body\":\"Hi\"}"))

@@ -37,7 +37,7 @@ async function submit() {
     s.user = data.user
     password.value = ''
     const next = String(route.query.next || '')
-    if (/^\/(sell|item\/\d+|inbox(\/\d+\/\d+)?)$/.test(next)) await router.replace(next)
+    if (/^\/(sell|item\/\d+(\/edit)?|inbox(\/\d+\/\d+)?)$/.test(next)) await router.replace(next)
     else await mine()
   } catch (e) {
     error.value = errorText(e)
@@ -59,12 +59,7 @@ function swapMode() {
   <template v-if="s.user">
     <header>
       <h1>Hi, {{ s.user.displayName }}</h1>
-      <button
-        class="link"
-        @click="logout"
-      >
-        Sign out
-      </button>
+      <button class="link" @click="logout">Sign out</button>
     </header>
     <p>{{ s.user.email }}</p>
     <div class="between section">
@@ -98,12 +93,7 @@ function swapMode() {
     <button class="primary" :disabled="busy">
       {{ busy ? 'Please wait…' : register ? 'Create account' : 'Sign in' }}
     </button>
-    <button
-      type="button"
-      class="link"
-      :disabled="busy"
-      @click="swapMode"
-    >
+    <button type="button" class="link" :disabled="busy" @click="swapMode">
       {{ register ? 'Already a member? Sign in' : 'New here? Create account' }}
     </button>
   </form>

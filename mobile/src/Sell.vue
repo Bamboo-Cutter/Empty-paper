@@ -1,14 +1,32 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import { ImagePlus, X } from 'lucide-vue-next'
-import { useRouter } from 'vue-router'
-import { api, states, condition, errorText, type Category, type Item } from './api'
+import { useRoute, useRouter } from 'vue-router'
+import {
+  api,
+  photo,
+  useSession,
+  states,
+  condition,
+  errorText,
+  type Category,
+  type Item,
+} from './api'
 const categories = ref<Category[]>([]),
   error = ref(''),
   busy = ref(false),
   processing = ref(false)
 const router = useRouter()
-const listing = ref({
+const session = useSession()
+const editId = useRoute().params.id
+const original = ref<Item>()
+const loading = ref(true)
+const listing = ref<
+  Pick<Item, 'title' | 'condition' | 'suburb' | 'state' | 'postcode' | 'description'> & {
+    categoryId: number | ''
+    price: number | ''
+  }
+>({
   title: '',
   categoryId: '',
   condition: 'GOOD',
@@ -19,9 +37,25 @@ const listing = ref({
   description: '',
 })
 const images = ref<{ url: string; file: Blob }[]>([])
-api<Category[]>('/categories')
-  .then((data) => (categories.value = data))
-  .catch((e) => (error.value = errorText(e)))
+async function load() {
+  try {
+    categories.value = await api<Category[]>('/categories')
+    if (editId) {
+      const current = await api<Item>('/items/' + editId)
+      if (current.sellerId !== session.user?.id || current.status !== 'ACTIVE') {
+        throw Error('Only the seller can edit an active listing.')
+      }
+      original.value = current
+      const { title, categoryId, condition, price, suburb, state, postcode, description } = current
+      listing.value = { title, categoryId, condition, price, suburb, state, postcode, description }
+    }
+  } catch (e) {
+    error.value = errorText(e)
+  } finally {
+    loading.value = false
+  }
+}
+load()
 function remove(n: number) {
   URL.revokeObjectURL(images.value.splice(n, 1)[0].url)
 }
@@ -66,17 +100,22 @@ async function select(event: Event) {
   }
 }
 async function publish() {
-  if (!images.value.length) {
-    error.value = 'Add at least one photo.'
-    return
-  }
-  const data = new FormData()
-  data.append('item', new Blob([JSON.stringify(listing.value)], { type: 'application/json' }))
-  images.value.forEach((i) => data.append('photos', i.file, 'listing.jpg'))
+  if (busy.value || processing.value || loading.value) return
   busy.value = true
   error.value = ''
   try {
-    const item = await api<Item>('/items', 'POST', data)
+    let item: Item
+    if (editId) {
+      if (!original.value) return
+      const path = '/items/' + original.value.id + '?revision=' + original.value.revision
+      item = await api<Item>(path, 'PUT', listing.value)
+    } else {
+      if (!images.value.length) throw Error('Add at least one photo.')
+      const data = new FormData()
+      data.append('item', new Blob([JSON.stringify(listing.value)], { type: 'application/json' }))
+      images.value.forEach((i) => data.append('photos', i.file, 'listing.jpg'))
+      item = await api<Item>('/items', 'POST', data)
+    }
     await router.replace('/item/' + item.id)
   } catch (e) {
     error.value = errorText(e)
@@ -87,31 +126,45 @@ async function publish() {
 </script>
 <template>
   <header>
-    <h1>Sell an item</h1>
-    <RouterLink class="icon" aria-label="Cancel" to="/"><X /></RouterLink>
+    <h1>{{ editId ? 'Edit listing' : 'Sell an item' }}</h1>
+    <RouterLink class="icon" aria-label="Cancel" replace :to="editId ? '/item/' + editId : '/'"
+      ><X
+    /></RouterLink>
   </header>
-  <form class="stack" @submit.prevent="publish">
-    <label>Photos ({{ images.length }}/4)</label>
-    <div class="uploads">
-      <button
-        v-for="(img, n) in images"
-        :key="img.url"
-        type="button"
-        aria-label="Remove photo"
-        @click="remove(n)"
-      >
-        <img :src="img.url" alt="Listing preview" /><X :size="18" />
-      </button>
-      <label v-if="images.length < 4" class="pick"
-        ><ImagePlus /><input
-          type="file"
-          accept="image/*"
-          multiple
-          :disabled="processing"
-          @change="select"
-          aria-label="Add photos"
-      /></label>
+  <p v-if="loading">Loading…</p>
+  <p v-else-if="(editId && !original) || !categories.length" role="alert">{{ error }}</p>
+  <form v-else class="stack" @submit.prevent="publish">
+    <div v-if="original" class="uploads">
+      <img
+        v-for="id in original.photos.split(',')"
+        :key="id"
+        :src="photo(id)"
+        alt="Current listing photo"
+      />
     </div>
+    <template v-else>
+      <label>Photos ({{ images.length }}/4)</label>
+      <div class="uploads">
+        <button
+          v-for="(img, n) in images"
+          :key="img.url"
+          type="button"
+          aria-label="Remove photo"
+          @click="remove(n)"
+        >
+          <img :src="img.url" alt="Listing preview" /><X :size="18" />
+        </button>
+        <label v-if="images.length < 4" class="pick"
+          ><ImagePlus /><input
+            type="file"
+            accept="image/*"
+            multiple
+            :disabled="processing"
+            @change="select"
+            aria-label="Add photos"
+        /></label>
+      </div>
+    </template>
     <label
       >Title<input
         required
@@ -176,7 +229,17 @@ async function publish() {
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
     <button class="primary" :disabled="busy || processing">
-      {{ busy ? 'Publishing…' : processing ? 'Preparing photos…' : 'Publish listing' }}
+      {{
+        editId
+          ? busy
+            ? 'Saving…'
+            : 'Save changes'
+          : busy
+            ? 'Publishing…'
+            : processing
+              ? 'Preparing photos…'
+              : 'Publish listing'
+      }}
     </button>
   </form>
 </template>

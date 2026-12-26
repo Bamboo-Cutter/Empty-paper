@@ -30,7 +30,7 @@ export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
 
-首次启动时 Flyway 自动执行三次迁移，创建五张表并写入七个类目。[健康检查](http://localhost:8080/actuator/health) 应显示 UP。[Swagger UI](http://localhost:8080/swagger-ui/index.html) 可直接查看接口。Docker 的 .env 只由 Compose 读取，自定义数据库参数时也要为 Java 进程设置同名变量。改动密钥会使旧凭证失效。
+首次启动时 Flyway 自动执行四次迁移，创建五张表并写入七个类目。[健康检查](http://localhost:8080/actuator/health) 应显示 UP。[Swagger UI](http://localhost:8080/swagger-ui/index.html) 可直接查看接口。Docker 的 .env 只由 Compose 读取，自定义数据库参数时也要为 Java 进程设置同名变量。改动密钥会使旧凭证失效。
 
 ### 终端二 · 手机界面
 
@@ -49,7 +49,7 @@ npm run dev
 1. 在普通窗口点击 Sell，选择 Create account，注册卖家。在发布页添加 1 至 4 张照片，填写商品资料、价格、所在州、郊区和四位邮编。发布后检查详情页和图片滑动。
 2. 用无痕窗口注册买家。搜索刚发布的商品，点击心形收藏，在 Saved 中查看。打开商品并点击 Message seller 发送询价。
 3. 卖家在 Inbox 查看并回复。消息页前台每 8 秒刷新一次，也可以手动刷新。买家不能修改卖家的商品。
-4. 卖家在 You 中选择商品，依次试用 Mark as sold 和 Relist item。售出后商品从搜索结果消失。Remove listing 会隐藏商品和图片，已有聊天保留只读记录。
+4. 卖家在 You 中选择在售商品，点击 Edit listing 调整价格、标题、分类、成色、描述和取货区域，保存后检查原图与对话。重复打开并取消编辑，确认改动未写入。再依次试用 Mark as sold 和 Relist item。售出后商品从搜索结果消失。Remove listing 会隐藏商品和图片，已有聊天保留只读记录。
 
 ### 测试与构建
 

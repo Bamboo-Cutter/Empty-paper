@@ -35,7 +35,7 @@ public class MarketController {
             @NotNull @Pattern(regexp="[0-9]{4}") String postcode) {}
 
     private static final String VIEW = """
-        SELECT i.id, i.title, i.description, i.price, i.condition, i.suburb, i.state, i.postcode,
+        SELECT i.id, i.revision, i.title, i.description, i.price, i.condition, i.suburb, i.state, i.postcode,
                i.status, i.seller_id AS "sellerId", u.display_name AS seller, i.category_id AS "categoryId",
                c.name AS category, i.created_at AS "createdAt",
                (SELECT string_agg(p.id::text, ',' ORDER BY p.sort_order) FROM item_image p
@@ -93,8 +93,7 @@ public class MarketController {
     Map<String,Object> publish(@AuthenticationPrincipal Jwt jwt, @Valid @RequestPart("item") Listing item,
             @RequestPart("photos") List<MultipartFile> files) {
         if (files.isEmpty() || files.size()>4) throw bad("Choose 1 to 4 photos");
-        if (!db.sql("SELECT EXISTS(SELECT 1 FROM category WHERE id=?)").param(item.categoryId())
-                .query(Boolean.class).single()) throw bad("Unknown category");
+        checkCategory(item);
         long id = db.sql("""
                 INSERT INTO item(seller_id,category_id,title,description,price,condition,suburb,state,postcode,status)
                 VALUES(?,?,?,?,?,?,?,?,?,'ACTIVE') RETURNING id
@@ -108,12 +107,39 @@ public class MarketController {
         return detail(id);
     }
 
+    private void checkCategory(Listing item) {
+        if (!db.sql("SELECT EXISTS(SELECT 1 FROM category WHERE id=?)").param(item.categoryId())
+                .query(Boolean.class).single()) throw bad("Unknown category");
+    }
+
+    @PutMapping("/items/{id}")
+    @Transactional
+    Map<String,Object> edit(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                            @RequestParam long revision, @Valid @RequestBody Listing item) {
+        checkCategory(item);
+        int changed = db.sql("""
+                UPDATE item SET title=?, description=?, category_id=?, price=?, condition=?,
+                                suburb=?, state=?, postcode=?, updated_at=now(), revision=revision+1
+                WHERE id=? AND seller_id=? AND status='ACTIVE' AND revision=?
+                """).params(item.title().strip(), item.description().strip(), item.categoryId(),
+                        item.price(), item.condition(), item.suburb().strip(), item.state(),
+                        item.postcode(), id, user(jwt), revision).update();
+        if (changed == 0) {
+            boolean own = db.sql("SELECT EXISTS(SELECT 1 FROM item WHERE id=? AND seller_id=? AND status<>'REMOVED')")
+                    .params(id, user(jwt)).query(Boolean.class).single();
+            if (!own) throw missing();
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "This listing changed. Reopen it to check the latest details before editing.");
+        }
+        return detail(id);
+    }
+
     @PatchMapping("/items/{id}/status")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void status(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @RequestParam String status) {
         if (!List.of("ACTIVE","SOLD","REMOVED").contains(status)) throw bad("Unknown status");
         int changed = db.sql("""
-                UPDATE item SET status=?, updated_at=now() WHERE id=? AND seller_id=? AND status IN ('ACTIVE','SOLD')
+                UPDATE item SET status=?, updated_at=now(), revision=revision+1 WHERE id=? AND seller_id=? AND status IN ('ACTIVE','SOLD')
                 """).params(status,id,user(jwt)).update();
         if (changed==0) throw missing();
     }

@@ -66,6 +66,13 @@ function back() {
       >
         {{ item.status === 'ACTIVE' ? 'Mark as sold' : 'Relist item' }}
       </button>
+      <RouterLink
+        v-if="item.status === 'ACTIVE' && !busy"
+        class="secondary"
+        :to="'/item/' + item.id + '/edit'"
+        replace
+        >Edit listing</RouterLink
+      >
       <button class="danger" :disabled="busy" @click="change('REMOVED')">Remove listing</button>
     </div>
     <RouterLink

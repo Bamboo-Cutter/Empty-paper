@@ -1,6 +1,6 @@
 # 手机端数据模型
 
-对应 Flyway V1–V3。图中展示关键字段，完整约束以 [迁移脚本](../src/main/resources/db/migration) 为准。
+对应 Flyway V1–V4。图中展示关键字段，完整约束以 [迁移脚本](../src/main/resources/db/migration) 为准。
 
 ```mermaid
 erDiagram
@@ -35,6 +35,7 @@ erDiagram
         varchar currency
         varchar condition
         varchar status
+        bigint revision
         varchar suburb
         varchar state
         varchar postcode
@@ -62,3 +63,4 @@ erDiagram
 - 商品发布和图片写入共享事务。图片顺序在同一商品内唯一。发布时要求 1 至 4 张，排序从 0 开始。
 - 邮编以四位文本保存，保留前导零。价格使用 AUD，零元表示免费赠送。
 - ACTIVE 商品可搜索和询价。SOLD 允许通过原链接查看。REMOVED 不再公开展示，历史消息保留。
+- 卖家通过 `PUT /api/items/{id}?revision=当前版本号` 提交完整商品资料（JSON，不含图片）。编辑和状态变更都会递增 revision。仅本人在售商品允许编辑，版本冲突或已售出返回 409，非本人或已移除返回 404。原商品 ID、图片和会话保持不变。

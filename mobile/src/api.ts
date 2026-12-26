@@ -13,6 +13,7 @@ export interface Category {
   slug: string
 }
 export interface Item {
+  revision: number
   id: number
   title: string
   categoryId: number

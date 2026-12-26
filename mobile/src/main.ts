@@ -16,6 +16,7 @@ const router = createRouter({
     { path: '/', component: Browse },
     { path: '/saved', component: Browse },
     { path: '/item/:id', component: Listing },
+    { path: '/item/:id/edit', component: Sell, meta: { auth: true } },
     { path: '/sell', component: Sell, meta: { auth: true } },
     { path: '/account', component: Account },
     { path: '/inbox', component: Inbox, meta: { auth: true } },
