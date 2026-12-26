@@ -66,6 +66,44 @@ class MarketIntegrationTest {
         return mapper.readTree(response);
     }
 
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient db;
+
+    private String adminToken() throws Exception {
+        JsonNode user = account().path("user");
+        db.sql("UPDATE app_user SET role='ADMIN' WHERE id=?").param(user.path("id").asLong()).update();
+        String login = mapper.writeValueAsString(java.util.Map.of("email",user.path("email").asText(),
+                "password","password-example"));
+        var result = mvc.perform(post("/api/auth/login").contentType("application/json").content(login))
+                .andExpect(status().isOk()).andReturn();
+        return "Bearer "+mapper.readTree(result.getResponse().getContentAsString()).path("token").asText();
+    }
+
+    @Test
+    void managesCategoriesWithoutRemovingRecords() throws Exception {
+        String root = "/api/admin/categories";
+        String admin = adminToken();
+        String normal = "Bearer "+account().get("token").asText();
+        String name = "Music-"+UUID.randomUUID();
+        String body = mapper.writeValueAsString(java.util.Map.of("name",name));
+        mvc.perform(get(root)).andExpect(status().isUnauthorized());
+        mvc.perform(post(root).header("Authorization",normal).contentType("application/json").content(body))
+                .andExpect(status().isForbidden());
+        var result = mvc.perform(post(root).header("Authorization",admin).contentType("application/json").content(body))
+                .andExpect(status().isCreated()).andReturn();
+        JsonNode category = mapper.readTree(result.getResponse().getContentAsString());
+        String path = root+"/"+category.get("id");
+        mvc.perform(post(root).header("Authorization",admin).contentType("application/json").content(body.replace("Music","music")))
+                .andExpect(status().isConflict());
+        mvc.perform(put(path).header("Authorization",admin).contentType("application/json").content(body.replace("Music","Instruments")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.slug").value(category.get("slug").asText()));
+        String match = "$[?(@.id == "+category.get("id")+")]";
+        mvc.perform(patch(path+"?active=false").header("Authorization",admin)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/categories")).andExpect(jsonPath(match).isEmpty());
+        mvc.perform(get(root).header("Authorization",admin)).andExpect(jsonPath(match).isNotEmpty());
+        mvc.perform(patch(path+"?active=true").header("Authorization",admin)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/categories")).andExpect(jsonPath(match).isNotEmpty());
+    }
+
     @Test
     void authAndPublicRoutes() throws Exception {
         mvc.perform(get("/api/hello")).andExpect(status().isUnauthorized());
@@ -96,6 +134,8 @@ class MarketIntegrationTest {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.postcode").value("0800"))
                 .andReturn().getResponse().getContentAsString();
         JsonNode item = mapper.readTree(result);
+        mvc.perform(patch("/api/admin/categories/2?active=false").header("Authorization",adminToken()))
+                .andExpect(status().isConflict());
         String path = "/api/items/"+item.get("id");
         String editPath = path+"?revision=0";
         String changes = """

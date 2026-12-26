@@ -19,6 +19,11 @@ const router = createRouter({
     { path: '/item/:id/edit', component: Sell, meta: { auth: true } },
     { path: '/sell', component: Sell, meta: { auth: true } },
     { path: '/account', component: Account },
+    {
+      path: '/admin/categories',
+      component: () => import('./Categories.vue'),
+      meta: { auth: true, admin: true },
+    },
     { path: '/inbox', component: Inbox, meta: { auth: true } },
     { path: '/inbox/:item/:buyer', component: Inbox, meta: { auth: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
@@ -28,5 +33,6 @@ const router = createRouter({
 router.beforeEach((to) => {
   const session = useSession()
   if (to.meta.auth && !session.user) return { path: '/account', query: { next: to.fullPath } }
+  if (to.meta.admin && session.user?.role !== 'ADMIN') return '/account'
 })
 createApp(App).use(createPinia()).use(router).mount('#app')

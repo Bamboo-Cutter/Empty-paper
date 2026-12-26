@@ -1,6 +1,6 @@
 # 手机端数据模型
 
-对应 Flyway V1–V4。图中展示关键字段，完整约束以 [迁移脚本](../src/main/resources/db/migration) 为准。
+对应 Flyway V1–V5。图中展示关键字段，完整约束以 [迁移脚本](../src/main/resources/db/migration) 为准。
 
 ```mermaid
 erDiagram
@@ -23,6 +23,7 @@ erDiagram
         bigint id PK
         bigint parent_id FK
         varchar slug UK
+        boolean active
         varchar name
     }
     ITEM {

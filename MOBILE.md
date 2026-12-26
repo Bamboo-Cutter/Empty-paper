@@ -30,7 +30,7 @@ export JWT_SECRET="$(openssl rand -base64 32)"
 mvn spring-boot:run
 ```
 
-首次启动时 Flyway 自动执行四次迁移，创建五张表并写入七个类目。[健康检查](http://localhost:8080/actuator/health) 应显示 UP。[Swagger UI](http://localhost:8080/swagger-ui/index.html) 可直接查看接口。Docker 的 .env 只由 Compose 读取，自定义数据库参数时也要为 Java 进程设置同名变量。改动密钥会使旧凭证失效。
+首次启动时 Flyway 自动执行五次迁移，创建五张表并写入七个类目。[健康检查](http://localhost:8080/actuator/health) 应显示 UP。[Swagger UI](http://localhost:8080/swagger-ui/index.html) 可直接查看接口。Docker 的 .env 只由 Compose 读取，自定义数据库参数时也要为 Java 进程设置同名变量。改动密钥会使旧凭证失效。
 
 ### 终端二 · 手机界面
 
@@ -75,3 +75,12 @@ npm run ios:open
 - JWT 有效期 15 分钟，保存在内存中。重载或过期需重新登录。收藏使用设备本地存储，同一设备各账户共享。
 - 发布接口接收 multipart 请求，其中 item 是 JSON 部分，photos 为重复的文件部分。单图上限 4 MB，校验 JPEG 或 PNG 后重新编码，压缩结果存入 PostgreSQL。暂未接入 S3。移除为软删除，不物理删除图片。
 - 生产配置使用 prod profile，要求显式设置 DATABASE_URL（JDBC 格式）、DB_USER、DB_PASSWORD、JWT_SECRET、CORS_ORIGINS。部署前还需落实请求限流、内容审核、举报与屏蔽、账号注销、隐私和数据保留策略。当前版本只用于开发联调，未部署到公网。
+
+## 管理商品分类
+
+拥有 ADMIN 角色的账号重新登录后，从 You → Manage categories 进入。普通注册账号默认为 USER，没有管理权限。不会自动创建管理员。
+
+- 右上角加号新增分类，点击已有分类可以改名。名称去掉首尾空白后不区分大小写，同名停用分类也会阻止重复创建。改名保留分类 ID 和 slug。
+- Deactivate 仅停用未关联商品或子分类的分类。已售、已移除的商品仍计入关联数量。至少要保留一个可用分类。点击 Restore 可恢复原分类。
+- 重新进入 Explore 和 Sell 查看可用分类。已打开的旧表单如果选中刚停用的分类，提交会被拒绝，请重新打开表单。
+- 管理接口为 GET / POST `/api/admin/categories`、PUT `/api/admin/categories/{id}` 和 PATCH `/api/admin/categories/{id}?active=false`（恢复用 true）。新增和改名传入 JSON 对象 `{"name":"Instruments"}`。

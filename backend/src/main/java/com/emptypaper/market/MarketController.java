@@ -45,7 +45,7 @@ public class MarketController {
 
     @GetMapping("/categories")
     List<Map<String,Object>> categories() {
-        return db.sql("SELECT id, name, slug FROM category ORDER BY id").query().listOfRows();
+        return db.sql("SELECT id, name, slug FROM category WHERE active ORDER BY id").query().listOfRows();
     }
 
     @GetMapping("/items")
@@ -108,8 +108,8 @@ public class MarketController {
     }
 
     private void checkCategory(Listing item) {
-        if (!db.sql("SELECT EXISTS(SELECT 1 FROM category WHERE id=?)").param(item.categoryId())
-                .query(Boolean.class).single()) throw bad("Unknown category");
+        if (!db.sql("SELECT EXISTS(SELECT 1 FROM category WHERE id=? AND active FOR SHARE)").param(item.categoryId())
+                .query(Boolean.class).single()) throw bad("Choose an available category");
     }
 
     @PutMapping("/items/{id}")

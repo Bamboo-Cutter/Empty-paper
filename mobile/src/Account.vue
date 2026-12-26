@@ -62,6 +62,9 @@ function swapMode() {
       <button class="link" @click="logout">Sign out</button>
     </header>
     <p>{{ s.user.email }}</p>
+    <RouterLink v-if="s.user.role === 'ADMIN'" class="secondary" to="/admin/categories"
+      >Manage categories</RouterLink
+    >
     <div class="between section">
       <h2>My listings</h2>
       <RouterLink class="link" to="/sell">+ Sell an item</RouterLink>

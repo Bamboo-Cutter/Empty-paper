@@ -6,6 +6,7 @@ export interface User {
   id: number
   email: string
   displayName: string
+  role: 'USER' | 'ADMIN'
 }
 export interface Category {
   id: number
